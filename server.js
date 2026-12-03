@@ -15,6 +15,30 @@ if (!MONGODB_URI) {
 }
 
 const app = express();
+let mongoConnection;
+
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) return;
+
+  if (!mongoConnection) {
+    mongoConnection = mongoose.connect(MONGODB_URI).catch((error) => {
+      mongoConnection = null;
+      throw error;
+    });
+  }
+
+  await mongoConnection;
+}
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error('MongoDB connection failed:', error.message);
+    res.status(503).json({ error: 'Database connection failed' });
+  }
+});
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
 app.use(express.json({ limit: '10kb' }));
@@ -74,10 +98,6 @@ app.delete('/api/notices/:id', admin, async (req, res) => {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-mongoose
-  .connect(MONGODB_URI)
-  .then(() => app.listen(PORT, () => console.log(`Running on http://localhost:${PORT}`)))
-  .catch((e) => {
-    console.error('MongoDB connection failed:', e.message);
-    process.exit(1);
+// Export Express app for Vercel
+module.exports = app;
   });
