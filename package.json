@@ -4,6 +4,8 @@
   "description": "Saraswati Model School website with Node.js, Express and MongoDB",
   "main": "server.js",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build"
     "start": "node server.js",
     "dev": "node --watch server.js"
   },
